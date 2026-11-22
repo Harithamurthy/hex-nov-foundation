@@ -34,7 +34,7 @@ public class BookMap {
     }
 
     private static String hashAddress(Book b) {
-        // compute the shelf / bucket for the book based on its id
+
         int shelfNo = (b.id % numShelf);
 
         for(int loc=0; loc<numLocPerShelf ; loc++){
