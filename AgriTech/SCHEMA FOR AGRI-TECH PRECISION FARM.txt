@@ -1,0 +1,233 @@
+SCHEMA FOR AGRI-TECH PRECISION FARMING 
+CREATE DATABASE IF NOT EXISTS AgriTech; 
+ 
+USE AgriTech; 
+ 
+
+ 
+CREATE TABLE IF NOT EXISTS `user` ( 
+    user_id INT NOT NULL AUTO_INCREMENT, 
+    username VARCHAR(100) NOT NULL, 
+    password_hash VARCHAR(255) NOT NULL, 
+    role VARCHAR(45) NOT NULL, 
+    is_active TINYINT NOT NULL DEFAULT 1, 
+ 
+    PRIMARY KEY (user_id), 
+    UNIQUE (username) 
+) ENGINE = InnoDB; 
+ 
+
+ 
+CREATE TABLE IF NOT EXISTS contact ( 
+    contact_id INT NOT NULL AUTO_INCREMENT, 
+    primary_contact VARCHAR(15) NOT NULL, 
+    alternate_contact VARCHAR(45), 
+    email VARCHAR(100), 
+ 
+    PRIMARY KEY (contact_id) 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS address ( 
+    address_id INT NOT NULL AUTO_INCREMENT, 
+    village VARCHAR(100) NOT NULL, 
+    district VARCHAR(100) NOT NULL, 
+    state VARCHAR(50) NOT NULL, 
+    pincode VARCHAR(6), 
+ 
+    PRIMARY KEY (address_id) 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS farmer ( 
+    farmer_id INT NOT NULL AUTO_INCREMENT, 
+    name VARCHAR(100) NOT NULL, 
+    contact_id INT NOT NULL, 
+    address_id INT NOT NULL, 
+    user_id INT NOT NULL, 
+ 
+    PRIMARY KEY (farmer_id), 
+    UNIQUE (user_id), 
+ 
+    CONSTRAINT fk_farmer_contact1 
+        FOREIGN KEY (contact_id) 
+        REFERENCES contact(contact_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION, 
+ 
+    CONSTRAINT fk_farmer_address1 
+        FOREIGN KEY (address_id) 
+        REFERENCES address(address_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION, 
+ 
+    CONSTRAINT fk_farmer_user1 
+        FOREIGN KEY (user_id) 
+        REFERENCES `user`(user_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS buyer ( 
+    buyer_id INT NOT NULL AUTO_INCREMENT, 
+    name VARCHAR(100) NOT NULL, 
+    contact_id INT NOT NULL, 
+    address_id INT NOT NULL, 
+    user_id INT NOT NULL, 
+ 
+    PRIMARY KEY (buyer_id), 
+    UNIQUE (user_id), 
+ 
+    CONSTRAINT fk_buyer_contact1 
+        FOREIGN KEY (contact_id) 
+        REFERENCES contact(contact_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION, 
+ 
+    CONSTRAINT fk_buyer_address1 
+        FOREIGN KEY (address_id) 
+        REFERENCES address(address_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION, 
+ 
+    CONSTRAINT fk_buyer_user1 
+        FOREIGN KEY (user_id) 
+        REFERENCES `user`(user_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS plot ( 
+    plot_id INT NOT NULL AUTO_INCREMENT, 
+    plot_name VARCHAR(45) NOT NULL, 
+    area_acres DECIMAL(10,2) NOT NULL, 
+    soil_type VARCHAR(45), 
+    farmer_id INT NOT NULL, 
+ 
+    PRIMARY KEY (plot_id), 
+ 
+    CONSTRAINT fk_plot_farmer1 
+        FOREIGN KEY (farmer_id) 
+        REFERENCES farmer(farmer_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS crop ( 
+    crop_id INT NOT NULL AUTO_INCREMENT, 
+    crop_name VARCHAR(100) NOT NULL, 
+    crop_type VARCHAR(45), 
+    farmer_id INT NOT NULL, 
+ 
+    PRIMARY KEY (crop_id), 
+ 
+    CONSTRAINT fk_crop_farmer1 
+        FOREIGN KEY (farmer_id) 
+        REFERENCES farmer(farmer_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS crop_cycle ( 
+    cycle_id INT NOT NULL AUTO_INCREMENT, 
+    start_date DATE NOT NULL, 
+    expected_harvest_date DATE NOT NULL, 
+    status VARCHAR(45) NOT NULL, 
+    plot_id INT NOT NULL, 
+    crop_id INT NOT NULL, 
+ 
+    PRIMARY KEY (cycle_id), 
+ 
+    CONSTRAINT fk_crop_cycle_plot1 
+        FOREIGN KEY (plot_id) 
+        REFERENCES plot(plot_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION, 
+ 
+    CONSTRAINT fk_crop_cycle_crop1 
+        FOREIGN KEY (crop_id) 
+        REFERENCES crop(crop_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS input_usage ( 
+    usage_id INT NOT NULL AUTO_INCREMENT, 
+    input_name VARCHAR(100) NOT NULL, 
+    quantity DECIMAL(12,2) NOT NULL, 
+    unit VARCHAR(45) NOT NULL, 
+    cost DECIMAL(12,2) NOT NULL, 
+    usage_date DATE NOT NULL, 
+    cycle_id INT NOT NULL, 
+ 
+    PRIMARY KEY (usage_id), 
+ 
+    CONSTRAINT fk_input_usage_crop_cycle1 
+        FOREIGN KEY (cycle_id) 
+        REFERENCES crop_cycle(cycle_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS harvest ( 
+    harvest_id INT NOT NULL AUTO_INCREMENT, 
+    harvest_date DATE NOT NULL, 
+    quantity_quintals DECIMAL(12,2) NOT NULL, 
+    cycle_id INT NOT NULL, 
+ 
+    PRIMARY KEY (harvest_id), 
+ 
+    CONSTRAINT fk_harvest_crop_cycle1 
+        FOREIGN KEY (cycle_id) 
+        REFERENCES crop_cycle(cycle_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS produce_lot ( 
+    lot_id INT NOT NULL AUTO_INCREMENT, 
+    lot_quantity_quintals DECIMAL(10,2) NOT NULL, 
+    listed_price DECIMAL(12,2) NOT NULL, 
+    status VARCHAR(45) NOT NULL, 
+    harvest_id INT NOT NULL, 
+ 
+    PRIMARY KEY (lot_id), 
+ 
+    CONSTRAINT fk_produce_lot_harvest1 
+        FOREIGN KEY (harvest_id) 
+        REFERENCES harvest(harvest_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
+ 
+ 
+CREATE TABLE IF NOT EXISTS sale ( 
+    sale_id INT NOT NULL AUTO_INCREMENT, 
+    sale_date DATE NOT NULL, 
+    quantity_sold DECIMAL(10,2) NOT NULL, 
+    price_per_quintal DECIMAL(10,2) NOT NULL, 
+    commission_percent DECIMAL(5,2) NOT NULL DEFAULT 0, 
+    buyer_id INT NOT NULL, 
+    lot_id INT NOT NULL, 
+ 
+    PRIMARY KEY (sale_id), 
+ 
+    CONSTRAINT fk_sale_buyer1 
+        FOREIGN KEY (buyer_id) 
+        REFERENCES buyer(buyer_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION, 
+ 
+    CONSTRAINT fk_sale_produce_lot1 
+        FOREIGN KEY (lot_id) 
+        REFERENCES produce_lot(lot_id) 
+        ON DELETE NO ACTION 
+        ON UPDATE NO ACTION 
+) ENGINE = InnoDB; 
